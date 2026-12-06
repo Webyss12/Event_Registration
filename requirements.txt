@@ -1,0 +1,7 @@
+
+Flask
+Flask-SQLAlchemy
+Flask-Login
+python-dotenv
+qrcode[pil]
+email-validator
