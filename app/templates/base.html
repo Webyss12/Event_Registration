@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Events{% endblock %} | {{ app_name }}</title>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container header-bar">
+      <a class="brand" href="{{ url_for('attendee.events') }}">{{ app_name }}</a>
+      <nav aria-label="Main">
+        <a href="{{ url_for('attendee.events') }}">Events</a>
+        <a href="{{ url_for('attendee.find_ticket') }}">Find my ticket</a>
+        {% if current_user.is_authenticated %}
+          <a href="{{ url_for('staff.check_in') }}">Check-in</a>
+          <a href="{{ url_for('staff.attendees') }}">Attendees</a>
+          <form class="inline-form" method="post" action="{{ url_for('staff.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="link-button">Sign out ({{ current_user.username }})</button>
+          </form>
+        {% else %}
+          <a href="{{ url_for('staff.login') }}">Staff sign in</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash flash-{{ category }}" role="status">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <span>{{ app_name }}. Times shown in Cebu time (UTC+8).</span>
+      <span><a href="{{ url_for('attendee.privacy') }}">Privacy</a> <a href="{{ url_for('attendee.terms') }}">Terms</a></span>
+    </div>
+  </footer>
+</body>
+</html>

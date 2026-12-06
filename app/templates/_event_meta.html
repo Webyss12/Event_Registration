@@ -1,0 +1,5 @@
+<dl class="meta">
+  <div><dt>Date</dt><dd>{{ event.event_date | date }}</dd></div>
+  <div><dt>Time</dt><dd>{{ event.start_time | time12 }} to {{ event.end_time | time12 }}</dd></div>
+  <div><dt>Venue</dt><dd>{{ event.venue }}</dd></div>
+</dl>

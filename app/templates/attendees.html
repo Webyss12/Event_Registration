@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Attendees{% endblock %}
+{% block content %}
+<h1>Attendees</h1>
+
+{% if not events %}
+  <p class="empty">There are no events yet.</p>
+{% else %}
+  <form method="get" class="toolbar">
+    <div class="field field-inline">
+      <label for="event_id">Event</label>
+      <select id="event_id" name="event_id">
+        {% for e in events %}
+          <option value="{{ e.id }}" {% if e.id == event.id %}selected{% endif %}>{{ e.title }} ({{ e.event_date | date }}){% if e.ended %}, ended{% endif %}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field field-inline">
+      <label for="q">Search name or ticket code</label>
+      <input id="q" name="q" type="search" maxlength="100" value="{{ query }}">
+    </div>
+    <button class="button button-secondary" type="submit">Search</button>
+  </form>
+
+  <div class="stats">
+    <p><strong>{{ totals.registered }}</strong> of <strong>{{ event.capacity }}</strong> capacity registered</p>
+    <p><strong>{{ totals.checked_in }}</strong> of <strong>{{ totals.registered }}</strong> registered checked in</p>
+  </div>
+
+  {% if rows %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Mobile</th>
+            <th scope="col">Ticket code</th><th scope="col">Registered</th><th scope="col">Check-in</th></tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>{{ r.full_name }}</td>
+          <td>{{ r.email }}</td>
+          <td>{{ r.mobile }}</td>
+          <td><code>{{ r.ticket_code }}</code></td>
+          <td>{{ r.registered_at | stamp }}</td>
+          <td>
+            {% if r.checked_in_at %}<span class="status status-in">Checked in {{ r.checked_in_at | stamp }}</span>
+            {% else %}<span class="status status-out">Not yet</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% elif query %}
+    <p class="empty">No attendees match "{{ query }}".</p>
+  {% else %}
+    <p class="empty">No one has registered for this event yet.</p>
+  {% endif %}
+{% endif %}
+{% endblock %}

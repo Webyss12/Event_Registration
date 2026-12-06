@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Check-in{% endblock %}
+{% block content %}
+<h1>Check-in</h1>
+
+{% if not events %}
+  <p class="empty">There are no events yet.</p>
+{% else %}
+  {% set picker_button = 'Switch event' %}
+  {% include "_event_picker.html" %}
+
+  <p class="counts">Checked in <strong>{{ totals.checked_in }}</strong> of <strong>{{ totals.registered }}</strong> registered</p>
+
+  {% if result %}
+    {% if result.status == 'checked_in' %}
+      <div class="result result-ok" role="status" aria-live="polite">
+        <p class="result-title">Checked in</p>
+        <p class="result-detail">{{ result.name }}</p>
+        <p class="result-sub">{{ result.code }}</p>
+      </div>
+    {% elif result.status == 'already' %}
+      <div class="result result-warn" role="status" aria-live="polite">
+        <p class="result-title">Already checked in</p>
+        <p class="result-detail">{{ result.name }}</p>
+        <p class="result-sub">Original check-in: {{ result.at | stamp }}</p>
+      </div>
+    {% else %}
+      <div class="result result-bad" role="alert">
+        <p class="result-title">Invalid ticket</p>
+        <p class="result-detail">This code is not registered for {{ event.title }}.</p>
+        <p class="result-sub">{{ result.code }}</p>
+      </div>
+    {% endif %}
+  {% endif %}
+
+  <form method="post" class="form scan-form" action="{{ url_for('staff.check_in', event_id=event.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field">
+      <label for="ticket_code">Ticket code</label>
+      <input id="ticket_code" name="ticket_code" type="text" maxlength="40" autofocus autocomplete="off"
+             autocapitalize="characters" spellcheck="false" placeholder="Scan or type the code" required>
+      <p class="hint">A USB or phone scanner types the code and presses Enter for you.</p>
+    </div>
+    <button class="button" type="submit">Check in</button>
+  </form>
+{% endif %}
+{% endblock %}

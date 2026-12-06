@@ -1,7 +1,7 @@
-
-Flask
-Flask-SQLAlchemy
-Flask-Login
-python-dotenv
-qrcode[pil]
-email-validator
+Flask>=3.0,<4
+Flask-Login>=0.6.3,<0.7
+Flask-WTF>=1.2,<2
+Flask-Limiter>=3.5,<5
+qrcode[pil]>=7.4,<9
+python-dotenv>=1.0,<2
+tzdata

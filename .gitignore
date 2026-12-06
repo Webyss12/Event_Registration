@@ -1,2 +1,23 @@
+# Virtual environment
+.venv/
+venv/
+
+# Secrets and local configuration
 .env
-.venv
+
+# Local database files
+instance/*.db
+instance/*.db-journal
+instance/*.db-wal
+instance/*.db-shm
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Editor and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

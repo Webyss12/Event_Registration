@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Your ticket{% endblock %}
+{% block content %}
+<article class="ticket" aria-labelledby="ticket-title">
+  <p class="ticket-label">Event ticket</p>
+  <h1 id="ticket-title">{{ t.title }}</h1>
+  {% set event = t %}
+  {% include "_event_meta.html" %}
+
+  <div class="ticket-holder">
+    <p class="ticket-label">Attendee</p>
+    <p class="ticket-name">{{ t.full_name }}</p>
+  </div>
+
+  <div class="qr-wrap">
+    <img class="qr" src="{{ qr }}" width="260" height="260" alt="QR code for ticket {{ t.ticket_code }}">
+  </div>
+
+  <p class="ticket-label">Ticket code</p>
+  <p class="ticket-code">{{ t.ticket_code }}</p>
+  <p class="hint">Show this QR code to staff at the entrance. If the scan fails, they can type the code above.</p>
+</article>
+<p class="ticket-actions"><a href="{{ url_for('attendee.events') }}">Back to events</a></p>
+{% endblock %}

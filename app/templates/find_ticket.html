@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Find my ticket{% endblock %}
+{% block content %}
+<h1>Find my ticket</h1>
+<p class="lead">Enter your ticket code and the email or mobile number you registered with.</p>
+
+{% if not_found %}
+  <div class="flash flash-error" role="alert">Ticket not found. Check the code and the email or mobile number, then try again.</div>
+{% endif %}
+
+<form method="post" class="form" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="field">
+    <label for="ticket_code">Ticket code</label>
+    <input id="ticket_code" name="ticket_code" type="text" maxlength="20" autocapitalize="characters"
+           autocomplete="off" placeholder="CDM-7K3P9Q" required value="{{ values.ticket_code or '' }}">
+  </div>
+  <div class="field">
+    <label for="contact">Email or mobile number</label>
+    <input id="contact" name="contact" type="text" maxlength="254" autocomplete="off" required>
+  </div>
+  <button class="button" type="submit">Show my ticket</button>
+</form>
+{% endblock %}

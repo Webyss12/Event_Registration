@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ event.title }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('attendee.events') }}">Back to events</a></p>
+<h1>{{ event.title }}</h1>
+{% include "_event_meta.html" %}
+
+<p class="description">{{ event.description }}</p>
+
+<p class="availability">
+  {% if event.ended %}This event has ended.
+  {% elif event.is_full %}This event is full. All {{ event.capacity }} spots are taken.
+  {% else %}{{ event.spots_left }} of {{ event.capacity }} spots left.{% endif %}
+</p>
+
+{% if event.ended %}
+  <button class="button" type="button" disabled>Ended</button>
+{% elif event.is_full %}
+  <button class="button" type="button" disabled>Full</button>
+{% else %}
+  <a class="button" href="{{ url_for('attendee.register', event_id=event.id) }}">Register</a>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Upcoming events{% endblock %}
+{% block content %}
+<h1>Upcoming events</h1>
+
+{% if upcoming %}
+<ul class="card-list">
+  {% for event in upcoming %}
+  <li class="card">
+    <div class="card-head">
+      <h2><a href="{{ url_for('attendee.event_detail', event_id=event.id) }}">{{ event.title }}</a></h2>
+      {% if event.is_full %}
+        <span class="badge badge-full">Full</span>
+      {% else %}
+        <span class="badge badge-open">{{ event.spots_left }} spot{{ '' if event.spots_left == 1 else 's' }} left</span>
+      {% endif %}
+    </div>
+    {% include "_event_meta.html" %}
+    <a class="button button-secondary" href="{{ url_for('attendee.event_detail', event_id=event.id) }}">View details</a>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="empty">There are no upcoming events right now. Check back soon.</p>
+{% endif %}
+
+{% if ended %}
+<h2 class="section-title">Ended events</h2>
+<ul class="card-list card-list-muted">
+  {% for event in ended %}
+  <li class="card">
+    <div class="card-head">
+      <h3><a href="{{ url_for('attendee.event_detail', event_id=event.id) }}">{{ event.title }}</a></h3>
+      <span class="badge badge-ended">Ended</span>
+    </div>
+    {% include "_event_meta.html" %}
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}
