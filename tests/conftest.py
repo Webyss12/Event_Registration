@@ -4,7 +4,7 @@ from app import create_app
 from app.database import connect, init_schema, seed_demo_data
 
 STAFF_USER = "staff"
-STAFF_PASS = "test-password-123"
+STAFF_PASS = "Staff@123"
 
 
 @pytest.fixture()

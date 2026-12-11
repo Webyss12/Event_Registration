@@ -153,3 +153,36 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
   .site-header, .site-footer, .ticket-actions, .flash { display: none; }
   body { background: #fff; }
 }
+
+/* ---------- Level 2 ---------- */
+textarea { width: 100%; padding: 0.6rem 0.75rem; font: inherit; color: var(--text); background: var(--surface); border: 1px solid #8a94a3; border-radius: var(--radius); resize: vertical; }
+input[type="date"], input[type="time"], input[type="number"] { width: 100%; padding: 0.6rem 0.75rem; min-height: 44px; font: inherit; color: var(--text); background: var(--surface); border: 1px solid #8a94a3; border-radius: var(--radius); }
+.has-error textarea, .has-error select { border-color: var(--bad-border); border-width: 2px; }
+
+.badge-warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-border); }
+.badge-draft { background: #e6e9ee; color: #3d4756; border-color: #aab2bf; }
+.badge-published { background: var(--ok-bg); color: var(--ok-fg); border-color: var(--ok-border); }
+.badge-closed { background: var(--bad-bg); color: var(--bad-fg); border-color: var(--bad-border); }
+
+.button-danger { background: var(--bad-fg); border-color: var(--bad-fg); }
+.button-danger:hover { background: #6f1717; }
+
+.counter { font-size: 1.6rem; font-weight: 700; margin: 0.5rem 0 1rem; }
+.undo-form { margin: -0.25rem 0 1rem; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
+
+details.confirm { margin-top: 0.25rem; }
+details.confirm summary { cursor: pointer; color: var(--accent); text-decoration: underline; }
+details.confirm form { margin-top: 0.5rem; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: #fafbfc; }
+details.confirm p { margin: 0 0 0.5rem; }
+.ticket details.confirm { margin-top: 1.25rem; border-top: 1px dashed var(--border); padding-top: 0.75rem; }
+
+.ticket-state { font-size: 1.25rem; font-weight: 700; margin: 1rem 0 0.5rem; padding: 0.5rem 0.75rem; border: 2px solid; border-radius: var(--radius); }
+.state-ok { background: var(--ok-bg); color: var(--ok-fg); border-color: var(--ok-border); }
+.state-warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-border); }
+.state-bad { background: var(--bad-bg); color: var(--bad-fg); border-color: var(--bad-border); }
+.ticket-waitlisted, .ticket-cancelled { border-style: dashed; }
+
+table.dash { min-width: 860px; }
+.row-links { white-space: nowrap; }
+.row-links a { margin-right: 0.75rem; }

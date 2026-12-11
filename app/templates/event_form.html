@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit event' if event else 'Create event' }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('staff.events_list') }}">Back to events</a></p>
+<h1>{{ 'Edit event' if event else 'Create event' }}</h1>
+
+<form method="post" class="form" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="field {% if errors.title %}has-error{% endif %}">
+    <label for="title">Title</label>
+    <input id="title" name="title" type="text" maxlength="120" required value="{{ values.title or '' }}"
+           {% if errors.title %}aria-invalid="true" aria-describedby="err-title"{% endif %}>
+    {% if errors.title %}<p class="field-error" id="err-title">{{ errors.title }}</p>{% endif %}
+  </div>
+
+  <div class="field {% if errors.description %}has-error{% endif %}">
+    <label for="description">Description</label>
+    <textarea id="description" name="description" rows="4" maxlength="2000" required
+              {% if errors.description %}aria-invalid="true" aria-describedby="err-description"{% endif %}>{{ values.description or '' }}</textarea>
+    {% if errors.description %}<p class="field-error" id="err-description">{{ errors.description }}</p>{% endif %}
+  </div>
+
+  <div class="field {% if errors.venue %}has-error{% endif %}">
+    <label for="venue">Venue</label>
+    <input id="venue" name="venue" type="text" maxlength="200" required value="{{ values.venue or '' }}"
+           {% if errors.venue %}aria-invalid="true" aria-describedby="err-venue"{% endif %}>
+    {% if errors.venue %}<p class="field-error" id="err-venue">{{ errors.venue }}</p>{% endif %}
+  </div>
+
+  <div class="field {% if errors.event_date %}has-error{% endif %}">
+    <label for="event_date">Date (Cebu time)</label>
+    <input id="event_date" name="event_date" type="date" required value="{{ values.event_date or '' }}"
+           {% if errors.event_date %}aria-invalid="true" aria-describedby="err-event_date"{% endif %}>
+    {% if errors.event_date %}<p class="field-error" id="err-event_date">{{ errors.event_date }}</p>{% endif %}
+  </div>
+
+  <div class="field {% if errors.start_time %}has-error{% endif %}">
+    <label for="start_time">Start time</label>
+    <input id="start_time" name="start_time" type="time" required value="{{ values.start_time or '' }}"
+           {% if errors.start_time %}aria-invalid="true" aria-describedby="err-start_time"{% endif %}>
+    {% if errors.start_time %}<p class="field-error" id="err-start_time">{{ errors.start_time }}</p>{% endif %}
+  </div>
+
+  <div class="field {% if errors.end_time %}has-error{% endif %}">
+    <label for="end_time">End time</label>
+    <input id="end_time" name="end_time" type="time" required value="{{ values.end_time or '' }}"
+           {% if errors.end_time %}aria-invalid="true" aria-describedby="err-end_time"{% endif %}>
+    {% if errors.end_time %}<p class="field-error" id="err-end_time">{{ errors.end_time }}</p>{% endif %}
+  </div>
+
+  <div class="field {% if errors.capacity %}has-error{% endif %}">
+    <label for="capacity">Capacity</label>
+    <input id="capacity" name="capacity" type="number" min="1" max="10000" step="1" required
+           value="{{ values.capacity if values.capacity is not none else '' }}"
+           {% if errors.capacity %}aria-invalid="true" aria-describedby="err-capacity"{% endif %}>
+    {% if event %}<p class="hint">{{ event.registered }} confirmed so far. Capacity cannot go below this.</p>{% endif %}
+    {% if errors.capacity %}<p class="field-error" id="err-capacity">{{ errors.capacity }}</p>{% endif %}
+  </div>
+
+  <div class="field {% if errors.status %}has-error{% endif %}">
+    <label for="status">Status</label>
+    <select id="status" name="status" {% if errors.status %}aria-invalid="true" aria-describedby="err-status"{% endif %}>
+      {% for s in statuses %}
+        <option value="{{ s }}" {% if values.status == s %}selected{% endif %}>{{ s | capitalize }}</option>
+      {% endfor %}
+    </select>
+    <p class="hint">Draft is hidden from attendees. Published is open for registration. Closed stops registrations.</p>
+    {% if errors.status %}<p class="field-error" id="err-status">{{ errors.status }}</p>{% endif %}
+  </div>
+
+  <button class="button" type="submit">{{ 'Save changes' if event else 'Create event' }}</button>
+</form>
+{% endblock %}

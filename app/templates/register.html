@@ -1,8 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Register for {{ event.title }}{% endblock %}
+{% block title %}{{ "Join the waitlist" if waitlist else "Register" }}: {{ event.title }}{% endblock %}
 {% block content %}
 <p><a href="{{ url_for('attendee.event_detail', event_id=event.id) }}">Back to event</a></p>
-<h1>Register</h1>
+<h1>{{ "Join the waitlist" if waitlist else "Register" }}</h1>
+{% if waitlist %}
+<p class="flash flash-error">This event is full. If you join the waitlist you will not have a confirmed ticket. Staff confirm people from the waitlist when a spot opens.</p>
+{% endif %}
 <p class="lead">{{ event.title }}<br>{{ event.event_date | date }}, {{ event.start_time | time12 }} to {{ event.end_time | time12 }}</p>
 
 <form method="post" class="form" novalidate>
@@ -30,7 +33,7 @@
 
   <div class="field {% if errors.mobile %}has-error{% endif %}">
     <label for="mobile">Mobile number</label>
-    <input id="mobile" name="mobile" type="tel" inputmode="numeric" maxlength="13" autocomplete="tel" required
+    <input id="mobile" name="mobile" type="tel" inputmode="numeric" maxlength="11" autocomplete="tel" required
            placeholder="09171234567" value="{{ values.mobile or '' }}"
            aria-describedby="hint-mobile{% if errors.mobile %} err-mobile{% endif %}"
            {% if errors.mobile %}aria-invalid="true"{% endif %}>
@@ -39,6 +42,7 @@
   </div>
 
   <p class="hint">We use these details only to issue your ticket. See the <a href="{{ url_for('attendee.privacy') }}">privacy notice</a>.</p>
-  <button class="button" type="submit">Get my ticket</button>
+    <button class="button" type="submit">{{ "Join the waitlist" if waitlist else "Get my ticket" }}</button>
 </form>
+<script src="{{ url_for('static', filename='js/mobile.js') }}" defer></script>
 {% endblock %}

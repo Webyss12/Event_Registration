@@ -19,7 +19,15 @@ CREATE TABLE IF NOT EXISTS events (
     end_time    TEXT    NOT NULL,              -- HH:MM, Cebu time
     venue       TEXT    NOT NULL,
     capacity    INTEGER NOT NULL CHECK (capacity > 0),
+    status      TEXT    NOT NULL DEFAULT 'published'
+                CHECK (status IN ('draft', 'published', 'closed')),
     CHECK (end_time > start_time)
+);
+
+CREATE TABLE IF NOT EXISTS staff (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    username      TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    password_hash TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS registrations (
@@ -29,38 +37,93 @@ CREATE TABLE IF NOT EXISTS registrations (
     email         TEXT    NOT NULL,            -- stored lowercase
     mobile        TEXT    NOT NULL,
     ticket_code   TEXT    NOT NULL UNIQUE,
+    status        TEXT    NOT NULL DEFAULT 'confirmed'
+                  CHECK (status IN ('confirmed', 'waitlisted', 'cancelled')),
     registered_at TEXT    NOT NULL,            -- UTC, ISO 8601
-    UNIQUE (event_id, email)
+    cancelled_at  TEXT,
+    cancelled_by  INTEGER REFERENCES staff(id) -- NULL means the attendee cancelled
 );
-CREATE INDEX IF NOT EXISTS idx_registrations_event ON registrations(event_id);
+CREATE INDEX IF NOT EXISTS idx_registrations_event ON registrations(event_id, status);
 
-CREATE TABLE IF NOT EXISTS staff (
-    id            INTEGER PRIMARY KEY AUTOINCREMENT,
-    username      TEXT NOT NULL UNIQUE COLLATE NOCASE,
-    password_hash TEXT NOT NULL
-);
+-- One live registration per email per event. A cancelled one does not block a new one.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_registrations_active_email
+    ON registrations(event_id, email) WHERE status != 'cancelled';
 
 CREATE TABLE IF NOT EXISTS check_ins (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
-    registration_id INTEGER NOT NULL UNIQUE REFERENCES registrations(id),
+    registration_id INTEGER NOT NULL REFERENCES registrations(id),
     checked_in_at   TEXT    NOT NULL,          -- UTC, ISO 8601
-    checked_in_by   INTEGER REFERENCES staff(id)
+    checked_in_by   INTEGER REFERENCES staff(id),
+    undone_at       TEXT,                      -- set when staff undo a mistaken check-in
+    undone_by       INTEGER REFERENCES staff(id),
+    CHECK ((undone_at IS NULL) = (undone_by IS NULL))
 );
+-- Only one ACTIVE check-in per registration. Undone rows stay as history.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_check_ins_active
+    ON check_ins(registration_id) WHERE undone_at IS NULL;
 
--- The database refuses to exceed capacity even if application code is wrong.
+-- Confirmed registrations can never exceed capacity (new sign-ups)...
 CREATE TRIGGER IF NOT EXISTS registrations_capacity_guard
 BEFORE INSERT ON registrations
-WHEN (SELECT COUNT(*) FROM registrations WHERE event_id = NEW.event_id)
+WHEN NEW.status = 'confirmed'
+ AND (SELECT COUNT(*) FROM registrations WHERE event_id = NEW.event_id AND status = 'confirmed')
      >= (SELECT capacity FROM events WHERE id = NEW.event_id)
 BEGIN
     SELECT RAISE(ABORT, 'event_full');
 END;
 
--- The first check-in time can never be rewritten.
+-- ...or when a waitlisted person is promoted.
+CREATE TRIGGER IF NOT EXISTS registrations_capacity_guard_update
+BEFORE UPDATE OF status ON registrations
+WHEN NEW.status = 'confirmed' AND OLD.status != 'confirmed'
+ AND (SELECT COUNT(*) FROM registrations WHERE event_id = NEW.event_id AND status = 'confirmed')
+     >= (SELECT capacity FROM events WHERE id = NEW.event_id)
+BEGIN
+    SELECT RAISE(ABORT, 'event_full');
+END;
+
+-- A cancelled registration stays cancelled.
+CREATE TRIGGER IF NOT EXISTS registrations_cancel_is_final
+BEFORE UPDATE OF status ON registrations
+WHEN OLD.status = 'cancelled' AND NEW.status != 'cancelled'
+BEGIN
+    SELECT RAISE(ABORT, 'cancelled_is_final');
+END;
+
+-- Checked-in registrations cannot be cancelled.
+CREATE TRIGGER IF NOT EXISTS registrations_no_cancel_after_check_in
+BEFORE UPDATE OF status ON registrations
+WHEN NEW.status = 'cancelled'
+ AND EXISTS (SELECT 1 FROM check_ins WHERE registration_id = OLD.id AND undone_at IS NULL)
+BEGIN
+    SELECT RAISE(ABORT, 'already_checked_in');
+END;
+
+-- Only confirmed registrations can be checked in.
+CREATE TRIGGER IF NOT EXISTS check_ins_confirmed_only
+BEFORE INSERT ON check_ins
+WHEN (SELECT status FROM registrations WHERE id = NEW.registration_id) != 'confirmed'
+BEGIN
+    SELECT RAISE(ABORT, 'not_confirmed');
+END;
+
+-- A check-in row can only be changed by marking it undone (once).
 CREATE TRIGGER IF NOT EXISTS check_ins_immutable
 BEFORE UPDATE ON check_ins
+WHEN NEW.registration_id != OLD.registration_id
+  OR NEW.checked_in_at != OLD.checked_in_at
+  OR NEW.checked_in_by IS NOT OLD.checked_in_by
+  OR OLD.undone_at IS NOT NULL
 BEGIN
     SELECT RAISE(ABORT, 'check_in_is_immutable');
+END;
+
+-- Capacity cannot be lowered below the people already confirmed.
+CREATE TRIGGER IF NOT EXISTS events_capacity_floor
+BEFORE UPDATE OF capacity ON events
+WHEN NEW.capacity < (SELECT COUNT(*) FROM registrations WHERE event_id = OLD.id AND status = 'confirmed')
+BEGIN
+    SELECT RAISE(ABORT, 'capacity_below_registered');
 END;
 """
 
@@ -91,6 +154,12 @@ def close_db(_exc=None) -> None:
 
 
 def init_schema(db: sqlite3.Connection) -> None:
+    cols = [r["name"] for r in db.execute("PRAGMA table_info(events)")]
+    if cols and "status" not in cols:
+        raise click.ClickException(
+            "This database was created before Level 2. Delete instance/events.db "
+            "and run init-db again (the old data was only test data)."
+        )
     db.executescript(SCHEMA)
 
 
@@ -111,7 +180,7 @@ def seed_demo_data(db: sqlite3.Connection, staff_username: str, staff_password: 
                 "Bring an ESP32, Arduino, or any board you are stuck on. "
                 "Work on it alongside other builders and get help debugging.",
                 (today + timedelta(days=30)).isoformat(), "17:30", "21:30",
-                "Makerspace Room, Cebu City", 40,
+                "Makerspace Room, Cebu City", 2,
             ),
             (
                 "Intro to Flask Workshop",

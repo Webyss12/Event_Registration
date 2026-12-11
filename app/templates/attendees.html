@@ -25,6 +25,19 @@
   <div class="stats">
     <p><strong>{{ totals.registered }}</strong> of <strong>{{ event.capacity }}</strong> capacity registered</p>
     <p><strong>{{ totals.checked_in }}</strong> of <strong>{{ totals.registered }}</strong> registered checked in</p>
+    <p><strong>{{ totals.waitlisted }}</strong> on waitlist</p>
+    <p><strong>{{ totals.cancelled }}</strong> cancelled</p>
+  </div>
+
+  <div class="actions">
+    <a class="button button-secondary" href="{{ url_for('staff.export_csv', event_id=event.id) }}">Export CSV</a>
+    {% if totals.waitlisted %}
+      <form method="post" action="{{ url_for('staff.promote', event_id=event.id) }}" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="button" type="submit" {% if not can_promote %}disabled{% endif %}>Promote next from waitlist</button>
+      </form>
+      {% if not can_promote %}<span class="hint">No spot is open{% if event.status == 'closed' %}, and the event is closed{% endif %}.</span>{% endif %}
+    {% endif %}
   </div>
 
   {% if rows %}
@@ -32,7 +45,8 @@
     <table>
       <thead>
         <tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Mobile</th>
-            <th scope="col">Ticket code</th><th scope="col">Registered</th><th scope="col">Check-in</th></tr>
+            <th scope="col">Ticket code</th><th scope="col">Status</th><th scope="col">Registered</th>
+            <th scope="col">Check-in</th><th scope="col">Actions</th></tr>
       </thead>
       <tbody>
         {% for r in rows %}
@@ -41,10 +55,37 @@
           <td>{{ r.email }}</td>
           <td>{{ r.mobile }}</td>
           <td><code>{{ r.ticket_code }}</code></td>
+          <td>
+            {% if r.status == 'confirmed' %}<span class="badge badge-open">Confirmed</span>
+            {% elif r.status == 'waitlisted' %}<span class="badge badge-warn">Waitlist #{{ r.waitlist_position }}</span>
+            {% else %}<span class="badge badge-full">Cancelled</span>{% endif %}
+          </td>
           <td>{{ r.registered_at | stamp }}</td>
           <td>
             {% if r.checked_in_at %}<span class="status status-in">Checked in {{ r.checked_in_at | stamp }}</span>
-            {% else %}<span class="status status-out">Not yet</span>{% endif %}
+            {% elif r.status == 'confirmed' %}<span class="status status-out">Not yet</span>
+            {% else %}<span class="status status-out">None</span>{% endif %}
+            {% if r.last_undone_at and not r.checked_in_at %}
+              <br><span class="hint">Check-in undone by {{ r.last_undone_by }}, {{ r.last_undone_at | stamp }}</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if r.checked_in_at %}
+              <form method="post" action="{{ url_for('staff.undo_check_in', reg_id=r.id) }}" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="back" value="attendees">
+                <button class="link-button" type="submit">Undo check-in</button>
+              </form>
+            {% elif r.status != 'cancelled' %}
+              <details class="confirm">
+                <summary>Cancel</summary>
+                <form method="post" action="{{ url_for('staff.cancel_registration', reg_id=r.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <p>Cancel {{ r.full_name }}?</p>
+                  <button class="button button-danger" type="submit">Yes, cancel</button>
+                </form>
+              </details>
+            {% endif %}
           </td>
         </tr>
         {% endfor %}

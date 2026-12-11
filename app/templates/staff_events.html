@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Manage events{% endblock %}
+{% block content %}
+<h1>Manage events</h1>
+<p><a class="button" href="{{ url_for('staff.event_new') }}">Create event</a></p>
+
+{% if events %}
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th scope="col">Event</th><th scope="col">Date and time</th><th scope="col">Status</th>
+          <th scope="col">Confirmed</th><th scope="col">Waitlist</th><th scope="col">Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for e in events %}
+      <tr>
+        <th scope="row">{{ e.title }}<br><span class="hint">{{ e.venue }}</span></th>
+        <td>{{ e.event_date | date }}<br>{{ e.start_time | time12 }} to {{ e.end_time | time12 }}{% if e.ended %}<br><span class="hint">Ended</span>{% endif %}</td>
+        <td><span class="badge badge-{{ e.status }}">{{ e.status | capitalize }}</span></td>
+        <td>{{ e.registered }} / {{ e.capacity }}</td>
+        <td>{{ e.waitlisted }}</td>
+        <td class="row-links">
+          <a href="{{ url_for('staff.event_edit', event_id=e.id) }}">Edit</a>
+          {% if e.status != 'closed' %}
+          <details class="confirm">
+            <summary>Close</summary>
+            <form method="post" action="{{ url_for('staff.event_close', event_id=e.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <p>Stop accepting registrations?</p>
+              <button class="button button-danger" type="submit">Yes, close it</button>
+            </form>
+          </details>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+  <p class="empty">No events yet.</p>
+{% endif %}
+{% endblock %}

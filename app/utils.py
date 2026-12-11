@@ -84,3 +84,85 @@ def validate_registration(full_name: str, email: str, mobile: str) -> dict:
 def is_safe_next(target: str | None) -> bool:
     """Only allow same-site relative redirects after login."""
     return bool(target) and target.startswith("/") and not target.startswith("//") and "\\" not in target
+
+# ---------- Level 2 additions ----------
+
+EVENT_STATUSES = ("draft", "published", "closed")
+
+
+def event_start_dt(event) -> datetime:
+    return datetime.fromisoformat(f"{event['event_date']}T{event['start_time']}").replace(tzinfo=MANILA)
+
+
+def to_manila_text(value: str | None) -> str:
+    """Stored UTC timestamp to 'YYYY-MM-DD HH:MM:SS' in Cebu time (used for CSV)."""
+    if not value:
+        return ""
+    dt = datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).astimezone(MANILA)
+    return dt.strftime("%Y-%m-%d %H:%M:%S")
+
+
+def csv_safe(value) -> str:
+    """Stop spreadsheet formula injection: a cell that starts with = + - @ is treated as text."""
+    text = "" if value is None else str(value)
+    return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
+
+
+def _parse_time(value: str):
+    try:
+        return datetime.strptime(value, "%H:%M").time()
+    except ValueError:
+        return None
+
+
+def validate_event_form(raw, *, is_new: bool):
+    """Returns (clean_values, errors). Errors is {field: message}."""
+    clean = {
+        "title": " ".join((raw.get("title") or "").split()),
+        "description": (raw.get("description") or "").strip(),
+        "venue": " ".join((raw.get("venue") or "").split()),
+        "event_date": (raw.get("event_date") or "").strip(),
+        "start_time": (raw.get("start_time") or "").strip(),
+        "end_time": (raw.get("end_time") or "").strip(),
+        "capacity": (raw.get("capacity") or "").strip(),
+        "status": (raw.get("status") or "").strip(),
+    }
+    errors = {}
+
+    if not clean["title"]:
+        errors["title"] = "Enter a title."
+    elif len(clean["title"]) > 120:
+        errors["title"] = "Title must be 120 characters or fewer."
+    if not clean["description"]:
+        errors["description"] = "Enter a description."
+    elif len(clean["description"]) > 2000:
+        errors["description"] = "Description must be 2000 characters or fewer."
+    if not clean["venue"]:
+        errors["venue"] = "Enter a venue."
+    elif len(clean["venue"]) > 200:
+        errors["venue"] = "Venue must be 200 characters or fewer."
+
+    try:
+        day = date.fromisoformat(clean["event_date"])
+        if is_new and day < now_manila().date():
+            errors["event_date"] = "The date cannot be in the past."
+    except ValueError:
+        errors["event_date"] = "Enter a valid date."
+
+    start = _parse_time(clean["start_time"])
+    end = _parse_time(clean["end_time"])
+    if start is None:
+        errors["start_time"] = "Enter a valid start time."
+    if end is None:
+        errors["end_time"] = "Enter a valid end time."
+    if start and end and end <= start:
+        errors["end_time"] = "End time must be after the start time."
+
+    if clean["capacity"].isdigit() and 1 <= int(clean["capacity"]) <= 10000:
+        clean["capacity"] = int(clean["capacity"])
+    else:
+        errors["capacity"] = "Capacity must be a whole number from 1 to 10000."
+
+    if clean["status"] not in EVENT_STATUSES:
+        errors["status"] = "Choose Draft, Published, or Closed."
+    return clean, errors

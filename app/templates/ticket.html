@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Your ticket{% endblock %}
 {% block content %}
-<article class="ticket" aria-labelledby="ticket-title">
+<article class="ticket ticket-{{ t.status }}" aria-labelledby="ticket-title">
   <p class="ticket-label">Event ticket</p>
   <h1 id="ticket-title">{{ t.title }}</h1>
   {% set event = t %}
@@ -12,13 +12,45 @@
     <p class="ticket-name">{{ t.full_name }}</p>
   </div>
 
-  <div class="qr-wrap">
-    <img class="qr" src="{{ qr }}" width="260" height="260" alt="QR code for ticket {{ t.ticket_code }}">
-  </div>
+  {% if t.status == 'confirmed' %}
+    <div class="qr-wrap">
+      <img class="qr" src="{{ qr }}" width="260" height="260" alt="QR code for ticket {{ t.ticket_code }}">
+    </div>
+    <p class="ticket-label">Ticket code</p>
+    <p class="ticket-code">{{ t.ticket_code }}</p>
+    {% if t.checked_in %}
+      <p class="ticket-state state-ok">Checked in</p>
+    {% else %}
+      <p class="hint">Show this QR code to staff at the entrance. If the scan fails, they can type the code above.</p>
+    {% endif %}
 
-  <p class="ticket-label">Ticket code</p>
-  <p class="ticket-code">{{ t.ticket_code }}</p>
-  <p class="hint">Show this QR code to staff at the entrance. If the scan fails, they can type the code above.</p>
+  {% elif t.status == 'waitlisted' %}
+    <p class="ticket-state state-warn">You are #{{ position }} on the waitlist</p>
+    <p>Not confirmed. This code will not admit you until staff confirm your spot. Come back to <a href="{{ url_for('attendee.find_ticket') }}">Find my ticket</a> to see if your status has changed.</p>
+    <p class="ticket-label">Ticket code</p>
+    <p class="ticket-code">{{ t.ticket_code }}</p>
+
+  {% else %}
+    <p class="ticket-state state-bad">Cancelled</p>
+    <p>This registration was cancelled and the ticket is no longer valid.</p>
+    <p class="ticket-label">Ticket code</p>
+    <p class="ticket-code">{{ t.ticket_code }}</p>
+  {% endif %}
+
+  {% if t.status != 'cancelled' %}
+    {% if t.checked_in %}
+      <p class="hint">Checked-in tickets cannot be cancelled.</p>
+    {% else %}
+      <details class="confirm">
+        <summary>Cancel my {{ 'registration' if t.status == 'confirmed' else 'waitlist spot' }}</summary>
+        <form method="post" action="{{ url_for('attendee.cancel_ticket', code=t.ticket_code) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <p>This cannot be undone. {% if t.status == 'confirmed' %}Your spot will be released.{% endif %}</p>
+          <button class="button button-danger" type="submit">Yes, cancel it</button>
+        </form>
+      </details>
+    {% endif %}
+  {% endif %}
 </article>
 <p class="ticket-actions"><a href="{{ url_for('attendee.events') }}">Back to events</a></p>
 {% endblock %}

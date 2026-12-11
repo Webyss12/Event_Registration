@@ -9,14 +9,18 @@
 
 <p class="availability">
   {% if event.ended %}This event has ended.
-  {% elif event.is_full %}This event is full. All {{ event.capacity }} spots are taken.
+  {% elif event.status == 'closed' %}Registration is closed for this event.
+  {% elif event.is_full %}This event is full. All {{ event.capacity }} spots are taken{% if event.waitlisted %}, and {{ event.waitlisted }} {{ 'person is' if event.waitlisted == 1 else 'people are' }} on the waitlist{% endif %}.
   {% else %}{{ event.spots_left }} of {{ event.capacity }} spots left.{% endif %}
 </p>
 
 {% if event.ended %}
   <button class="button" type="button" disabled>Ended</button>
+{% elif event.status == 'closed' %}
+  <button class="button" type="button" disabled>Closed</button>
 {% elif event.is_full %}
   <button class="button" type="button" disabled>Full</button>
+  <a class="button button-secondary" href="{{ url_for('attendee.join_waitlist', event_id=event.id) }}">Join the waitlist</a>
 {% else %}
   <a class="button" href="{{ url_for('attendee.register', event_id=event.id) }}">Register</a>
 {% endif %}

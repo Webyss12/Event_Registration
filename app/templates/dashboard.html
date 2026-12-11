@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+<p class="lead">Upcoming events. No-shows are counted once an event has started.</p>
+
+{% if rows %}
+<div class="table-wrap">
+  <table class="dash">
+    <thead>
+      <tr>
+        <th scope="col">Event</th><th scope="col">Status</th><th scope="col">Capacity</th>
+        <th scope="col">Confirmed</th><th scope="col">Waitlisted</th><th scope="col">Cancelled</th>
+        <th scope="col">Checked in</th><th scope="col">No-shows</th><th scope="col">Open</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for e in rows %}
+      <tr>
+        <th scope="row">
+          {{ e.title }}<br><span class="hint">{{ e.event_date | date }}, {{ e.start_time | time12 }}</span>
+        </th>
+        <td><span class="badge badge-{{ e.status }}">{{ e.status | capitalize }}</span></td>
+        <td>{{ e.capacity }}</td>
+        <td>{{ e.confirmed }}</td>
+        <td>{{ e.waitlisted }}</td>
+        <td>{{ e.cancelled }}</td>
+        <td>{{ e.checked_in }}</td>
+        <td>{% if e.no_shows is none %}<span class="hint">Not started</span>{% else %}{{ e.no_shows }}{% endif %}</td>
+        <td class="row-links">
+          <a href="{{ url_for('staff.check_in', event_id=e.id) }}">Check-in</a>
+          <a href="{{ url_for('staff.attendees', event_id=e.id) }}">Attendees</a>
+          <a href="{{ url_for('staff.event_edit', event_id=e.id) }}">Edit</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+  <p class="empty">No upcoming events. <a href="{{ url_for('staff.event_new') }}">Create one</a>.</p>
+{% endif %}
+{% endblock %}
